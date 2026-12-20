@@ -76,7 +76,26 @@ var Store = (function () {
             return p.then(function () { throw e; });
         });
     }
+    // Games from the site's roms/ folder are downloaded each time they are played.
+    function remoteFile(rec, progress) {
+        return fetch(rec.remote).then(function (r) {
+            if (!r.ok) throw new Error("Could not download " + rec.fileName + " (" + r.status + ")");
+            var total = +r.headers.get("content-length") || rec.size || 0;
+            if (!r.body || !r.body.getReader || !total) return r.blob().then(function (b) { return new File([b], rec.fileName); });
+            var reader = r.body.getReader(), parts = [], got = 0;
+            function pump() {
+                return reader.read().then(function (x) {
+                    if (x.done) return new File(parts, rec.fileName);
+                    parts.push(x.value); got += x.value.length;
+                    if (progress) progress(Math.min(1, got / total));
+                    return pump();
+                });
+            }
+            return pump();
+        });
+    }
     function romFile(rec, progress) {
+        if (rec.remote) return remoteFile(rec, progress);
         var parts = [], i = 0;
         function next() {
             if (i >= rec.chunks) return new File(parts, rec.fileName);

@@ -1,0 +1,22 @@
+name: Update ROM list
+on:
+  push:
+    branches: [main]
+    paths: ["roms/**", "!roms/roms.json", "tools/build_roms_json.py"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_roms_json.py
+      - name: Commit roms.json if it changed
+        run: |
+          if git diff --quiet -- roms/roms.json; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add roms/roms.json
+          git commit -m "Update roms/roms.json"
+          git push

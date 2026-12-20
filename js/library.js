@@ -5,8 +5,49 @@
     var FILTERS = ["all", "gba", "psx"], FNAME = { all: "All", gba: "GBA", psx: "PS1" };
     var GBA_EXT = /\.(gba|agb|bin)$/i, PSX_EXT = /\.(cue|bin|iso|img|chd|pbp|m3u|ccd|mds|ecm|zip|7z|exe)$/i;
 
+    // Games placed in the site's roms/ folder, listed in roms/roms.json.
+    function siteRoms(stored) {
+        return fetch("roms/roms.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+            .then(function (list) {
+                if (!Array.isArray(list)) list = list && list.roms || [];
+                var byId = {}, keep = {};
+                stored.forEach(function (x) { byId[x.id] = x; });
+                var p = Promise.resolve();
+                list.forEach(function (it) {
+                    var file = it.file || it.url;
+                    if (!file) return;
+                    var fname = decodeURIComponent(file.split("/").pop());
+                    var sys = it.system || (/\.(gba|agb)$/i.test(fname) ? "gba" : "psx");
+                    var id = "site:" + file;
+                    keep[id] = true;
+                    var url = /^https?:/.test(file) ? file : "roms/" + file.split("/").map(encodeURIComponent).join("/");
+                    var rec = byId[id];
+                    if (rec && rec.remote === url && (!it.name || rec.name === it.name)) return;
+                    p = p.then(function () {
+                        var base = rec || { id: id, added: Date.now(), lastPlayed: 0, chunks: 0 };
+                        base.system = sys; base.fileName = fname; base.remote = url; base.size = it.size || 0;
+                        base.name = it.name || fname.replace(/\.[^.]+$/, "");
+                        return (base.boxName !== undefined ? Promise.resolve(null) : Boxart.loadDb(sys).then(function (db) {
+                            var name = null;
+                            if (it.serial && db.s[it.serial] !== undefined) name = db.n[db.s[it.serial]];
+                            return name || Boxart.fuzzy(db, it.name || fname);
+                        }).catch(function () { return null; })).then(function (box) {
+                            if (box !== null || base.boxName === undefined) base.boxName = box;
+                            if (it.serial) base.serial = it.serial;
+                            byId[id] = base;
+                            return Store.put("roms", base);
+                        });
+                    });
+                });
+                return p.then(function () {
+                    // games removed from the folder disappear (their saves stay)
+                    var gone = stored.filter(function (x) { return x.remote && !keep[x.id]; });
+                    return Promise.all(gone.map(function (x) { delete byId[x.id]; return Store.del("roms", x.id); }));
+                }).then(function () { return Object.keys(byId).map(function (k) { return byId[k]; }); });
+            });
+    }
     function load() {
-        return Store.all("roms").then(function (r) {
+        return Store.all("roms").then(siteRoms).then(function (r) {
             roms = r.sort(function (a, b) { return (b.lastPlayed || b.added) - (a.lastPlayed || a.added); });
             var last = sessionStorage.getItem("cpemu_last");
             applyFilter(last);
@@ -201,7 +242,7 @@
     }
     var storageText = "";
     function updateStorage() {
-        var total = roms.reduce(function (a, r) { return a + r.size; }, 0);
+        var total = roms.reduce(function (a, r) { return a + (r.remote ? 0 : r.size); }, 0);
         storageText = UI.fmtSize(total) + " in ROMs";
         UI.render();
     }
@@ -215,6 +256,7 @@
                 { label: "Saves & states", action: function () { Menus.gameSaves(rec); } },
                 { label: "Find cover again", action: function () { refindCover(rec); } },
                 { label: "Info", action: function () { info(rec); } },
+                rec.remote ? { label: "From the site's roms folder", cls: "dim", action: function () {} } :
                 { label: "Delete game", cls: "danger", action: function () {
                     Menus.confirm("Delete " + rec.name + "? Its saves are kept.", function () {
                         Store.deleteRom(rec).then(function () {
@@ -228,8 +270,8 @@
     }
     function info(rec) {
         UI.push({ title: "Info", soft: ["", "", "Back"], items: [], text:
-            "<b>" + esc(rec.fileName) + "</b><br>" + Menus.SYS_NAME[rec.system] + " \u00B7 " + UI.fmtSize(rec.size) +
-            "<br>Serial: " + esc(rec.serial || "unknown") + "<br>Cover: " + esc(rec.boxName || "none") });
+            "<b>" + esc(rec.fileName) + "</b><br>" + Menus.SYS_NAME[rec.system] + " \u00B7 " + (rec.size ? UI.fmtSize(rec.size) : "") +
+            (rec.remote ? "<br>From the site's roms folder" : "") + "<br>Serial: " + esc(rec.serial || "unknown") + "<br>Cover: " + esc(rec.boxName || "none") });
     }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function refindCover(rec) {

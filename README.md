@@ -36,6 +36,11 @@ Keypad as you see it when sideways (phone columns become rows):
 - Download / upload: per-game save (.sav / .srm) and states, plus "Back up all saves" (one .zip) and "Restore saves backup".
 - BIOS: GBA uses a bundled open-source BIOS (Cult-of-GBA, MIT); PS1 runs with PCSX ReARMed's built-in HLE BIOS. Upload your own BIOS for either in Menu > BIOS files; it is kept in browser storage.
 
+## Games in the repo (roms/ folder)
+Put GBA/PS1 files in `roms/` and push. A GitHub Action rebuilds `roms/roms.json`, and the app lists those
+games in the library (with covers and browser saves) next to games uploaded on the phone. See `roms/README.md`
+for formats and the 100 MB GitHub file limit.
+
 ## PS1 notes
 - Runs EmulatorJS 4.2.3 + PCSX ReARMed (WebAssembly). Cloud Phone supports WebAssembly and WebGL.
 - Best formats: .chd or .pbp (single compressed file). .iso, single .bin, .exe also work. For .cue + several .bin tracks, select them all together and they are bundled into one zip.
