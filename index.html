@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pocket Emu</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="stage">
+  <div id="library" class="screen">
+    <div class="hdr"><span class="t">Library</span><span class="r" id="libCount"></span></div>
+    <div class="body"><div class="lib" id="lib"></div></div>
+    <div class="soft"><span class="l">Menu</span><span class="c">Play</span><span class="rr">Options</span></div>
+  </div>
+  <div id="menu" class="screen hidden">
+    <div class="hdr"><span class="t"></span><span class="r"></span></div>
+    <div class="body"></div>
+    <div class="soft"><span class="l"></span><span class="c"></span><span class="rr"></span></div>
+  </div>
+  <div id="busy" class="hidden"><div class="msg"></div><div class="bar"><i></i></div></div>
+  <div id="toast" class="hidden"></div>
+</div>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/boxart.js"></script>
+<script src="js/common-menus.js"></script>
+<script src="js/library.js"></script>
+</body>
+</html>
