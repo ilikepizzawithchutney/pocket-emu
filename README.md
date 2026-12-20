@@ -36,10 +36,12 @@ Keypad as you see it when sideways (phone columns become rows):
 - Download / upload: per-game save (.sav / .srm) and states, plus "Back up all saves" (one .zip) and "Restore saves backup".
 - BIOS: GBA uses a bundled open-source BIOS (Cult-of-GBA, MIT); PS1 runs with PCSX ReARMed's built-in HLE BIOS. Upload your own BIOS for either in Menu > BIOS files; it is kept in browser storage.
 
-## Games in the repo (roms/ folder)
-Put GBA/PS1 files in `roms/` and push. A GitHub Action rebuilds `roms/roms.json`, and the app lists those
-games in the library (with covers and browser saves) next to games uploaded on the phone. See `roms/README.md`
-for formats and the 100 MB GitHub file limit.
+## Games and BIOS in the repo
+- `roms/gba/` and `roms/ps1/`: games here show up in the library (with covers and browser saves) next to games uploaded on the phone.
+- `bios/gba/` and `bios/ps1/`: a BIOS here is used automatically (a BIOS uploaded on the phone still wins).
+
+Push the files and the "Update ROM and BIOS lists" GitHub Action rebuilds `roms/roms.json` and `bios/bios.json`
+(or run `python3 tools/build_lists.py`). See `roms/README.md` and `bios/README.md`; GitHub refuses files over 100 MB.
 
 ## PS1 notes
 - Runs EmulatorJS 4.2.3 + PCSX ReARMed (WebAssembly). Cloud Phone supports WebAssembly and WebGL.
@@ -55,7 +57,7 @@ Test on desktop by opening the site in Chrome with the window at 128x160 (or any
 
 ## Licenses
 - IodineGBA core and glue: MIT, Grant Galitz (`vendor/iodine`)
-- GBA BIOS replacement: MIT, Cult-of-GBA (`bios/LICENSE-gba-bios.txt`)
+- GBA BIOS replacement: MIT, Cult-of-GBA (`vendor/gba-oss-bios/LICENSE`)
 - EmulatorJS: GPL-3.0 (`vendor/ejs/LICENSE`); PCSX ReARMed core: GPL-2.0
 - Game database derived from libretro-database; covers from libretro-thumbnails
 No ROMs or Nintendo/Sony BIOS files are included.

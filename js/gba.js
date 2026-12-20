@@ -18,13 +18,13 @@ Player.boot(function (rec) {
     UI.busy("Loading game...", 0);
     return Promise.all([
         Store.romFile(rec, function (f) { UI.busy("Loading game...", f); }).then(function (f) { return f.arrayBuffer(); }),
-        Store.get("bios", "gba"),
+        Store.resolveBios("gba"),
         Store.get("saves", rec.id)
     ]).then(function (r) {
         var rom = new Uint8Array(r[0]);
         var save = r[2];
         if (save) { saveData = save.data; saveType = typeof save.saveType === "number" ? save.saveType : null; lastWritten = save.data; }
-        return (r[1] ? Promise.resolve(r[1].data) : bin("bios/gba_bios.bin")).then(function (bios) {
+        return (r[1] ? Promise.resolve(r[1].data) : bin("vendor/gba-oss-bios/gba_bios.bin")).then(function (bios) {
             var s = Store.settings();
             emu = new GameBoyAdvanceEmulator();
             emu.settings.offthreadGfxEnabled = false;   // keep everything on one thread (needed for save states)

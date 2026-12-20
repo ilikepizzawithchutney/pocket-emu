@@ -119,6 +119,30 @@ var Store = (function () {
         });
     }
 
+    // ---- BIOS: one uploaded on the phone wins, then one in the site's bios/<system>/ folder.
+    var siteBiosList = null;
+    function siteBiosInfo() {
+        if (!siteBiosList) siteBiosList = fetch("bios/bios.json", { cache: "no-cache" })
+            .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+        return siteBiosList;
+    }
+    function siteBiosName(sys) {
+        return siteBiosInfo().then(function (j) { var f = j[sys === "psx" ? "ps1" : sys]; return f ? f.split("/").pop() : null; });
+    }
+    function resolveBios(sys) {
+        return get("bios", sys).then(function (own) {
+            if (own) return own;
+            return siteBiosInfo().then(function (j) {
+                var f = j[sys === "psx" ? "ps1" : sys];
+                if (!f) return null;
+                return fetch("bios/" + f.split("/").map(encodeURIComponent).join("/")).then(function (r) {
+                    if (!r.ok) return null;
+                    return r.arrayBuffer().then(function (b) { return { name: f.split("/").pop(), data: new Uint8Array(b), site: true }; });
+                }).catch(function () { return null; });
+            });
+        });
+    }
+
     // ---- Settings (small, localStorage) ----
     var SETTINGS_DEF = { rotate: "auto", sound: true, smooth: true, skipBoot: true, autosave: true, slot: 1, ffSpeed: 2 };
     function settings() {
@@ -196,6 +220,6 @@ var Store = (function () {
     }
 
     return { open: open, get: get, put: put, del: del, all: all, keys: keys, addRom: addRom, romFile: romFile,
-        deleteRom: deleteRom, listStates: listStates, settings: settings, setSetting: setSetting,
+        deleteRom: deleteRom, resolveBios: resolveBios, siteBiosName: siteBiosName, listStates: listStates, settings: settings, setSetting: setSetting,
         download: download, zip: zip, unzip: unzip };
 })();

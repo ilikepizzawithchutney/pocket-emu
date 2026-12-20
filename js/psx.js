@@ -16,7 +16,7 @@ Player.boot(function (rec) {
     UI.busy("Loading game...", 0);
     return Promise.all([
         Store.romFile(rec, function (f) { UI.busy("Loading game...", f); }),
-        Store.get("bios", "psx"),
+        Store.resolveBios("psx"),
         Store.get("saves", rec.id)
     ]).then(function (r) {
         var game = r[0], bios = r[1], save = r[2];

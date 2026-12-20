@@ -73,8 +73,8 @@ var Menus = (function () {
     function bios() {
         var info = {};
         function refresh() {
-            return Promise.all([Store.get("bios", "gba"), Store.get("bios", "psx")]).then(function (r) {
-                info.gba = r[0]; info.psx = r[1]; UI.render();
+            return Promise.all([Store.get("bios", "gba"), Store.get("bios", "psx"), Store.siteBiosName("gba"), Store.siteBiosName("psx")]).then(function (r) {
+                info.gba = r[0]; info.psx = r[1]; info.siteGba = r[2]; info.sitePsx = r[3]; UI.render();
             });
         }
         function upload(sys) {
@@ -89,17 +89,17 @@ var Menus = (function () {
             }).catch(function (e) { UI.toast("Upload failed: " + e.message, 3000); });
         }
         function remove(sys) {
-            Store.del("bios", sys).then(function () { UI.toast("Using default " + SYS_NAME[sys] + " BIOS"); return refresh(); });
+            Store.del("bios", sys).then(function () { UI.toast("Uploaded " + SYS_NAME[sys] + " BIOS removed"); return refresh(); });
         }
         UI.push({
             title: "BIOS files",
             items: [
-                { label: "GBA", value: function () { return info.gba ? info.gba.name : "Built-in"; }, cls: "dim", action: function () {} },
+                { label: "GBA", value: function () { return info.gba ? info.gba.name : info.siteGba ? "Site: " + info.siteGba : "Built-in"; }, cls: "dim", action: function () {} },
                 { label: "Upload GBA BIOS", action: function () { upload("gba"); } },
-                { label: "Use built-in GBA BIOS", action: function () { remove("gba"); } },
-                { label: "PS1", value: function () { return info.psx ? info.psx.name : "None (HLE)"; }, cls: "dim", action: function () {} },
+                { label: "Remove uploaded GBA BIOS", action: function () { remove("gba"); } },
+                { label: "PS1", value: function () { return info.psx ? info.psx.name : info.sitePsx ? "Site: " + info.sitePsx : "None (HLE)"; }, cls: "dim", action: function () {} },
                 { label: "Upload PS1 BIOS", action: function () { upload("psx"); } },
-                { label: "Remove PS1 BIOS", action: function () { remove("psx"); } }
+                { label: "Remove uploaded PS1 BIOS", action: function () { remove("psx"); } }
             ]
         });
         refresh();

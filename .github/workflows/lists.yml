@@ -1,0 +1,22 @@
+name: Update ROM and BIOS lists
+on:
+  push:
+    branches: [main]
+    paths: ["roms/**", "bios/**", "!roms/roms.json", "!bios/bios.json", "tools/build_lists.py"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_lists.py
+      - name: Commit the lists if they changed
+        run: |
+          git add roms/roms.json bios/bios.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update ROM and BIOS lists"
+          git push
