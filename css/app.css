@@ -93,3 +93,17 @@ input[type=file] { position: absolute; left: -9999px; width: 1px; height: 1px; o
 /* stretch PS1 output to the full landscape screen */
 #ejs canvas { width: 100% !important; height: 100% !important; object-fit: fill !important; }
 #ejs .ejs_canvas_parent, #ejs .ejs_game { width: 100% !important; height: 100% !important; }
+
+/* Minesweeper */
+#mines { background: #0d1117; }
+#board { display: flex; align-items: center; justify-content: center; }
+.mgrid { display: grid; gap: 0; }
+.mc { text-align: center; font-weight: bold; background: #3b4a5c; border: 1px solid; border-color: #5a6d82 #263240 #263240 #5a6d82;
+  box-sizing: border-box; overflow: hidden; color: #fff; }
+.mc.o { background: #c9d1d9; border: 1px solid #9aa4af; color: #333; }
+.mc.f { color: #ff5b4f; }
+.mc.m { background: #ff5b4f; color: #000; }
+.mc.bad { color: #000; }
+.mc.cur { outline: 2px solid #ffd33d; outline-offset: -2px; position: relative; z-index: 2; }
+.mc.n1 { color: #1f6feb; } .mc.n2 { color: #1a7f37; } .mc.n3 { color: #cf222e; } .mc.n4 { color: #6639ba; }
+.mc.n5 { color: #9a3412; } .mc.n6 { color: #0e7490; } .mc.n7 { color: #000; } .mc.n8 { color: #57606a; }

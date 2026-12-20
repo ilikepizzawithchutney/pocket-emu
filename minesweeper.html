@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Minesweeper</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="stage">
+  <div id="mines" class="screen">
+    <div class="hdr"><span class="t"></span><span class="r"></span></div>
+    <div class="body" id="board"></div>
+    <div class="soft"><span class="l">Menu</span><span class="c">Open</span><span class="rr">8 Flag</span></div>
+  </div>
+  <div id="menu" class="screen hidden">
+    <div class="hdr"><span class="t"></span><span class="r"></span></div>
+    <div class="body"></div>
+    <div class="soft"><span class="l"></span><span class="c"></span><span class="rr"></span></div>
+  </div>
+  <div id="busy" class="hidden"><div class="msg"></div><div class="bar"><i></i></div></div>
+  <div id="toast" class="hidden"></div>
+</div>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/mines.js"></script>
+</body>
+</html>

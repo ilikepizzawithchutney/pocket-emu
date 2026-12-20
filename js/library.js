@@ -228,6 +228,7 @@
                 { label: "Add game (GBA / PS1)", action: function () { UI.clear(); addGame(null); } },
                 { label: "Add GBA game", action: function () { UI.clear(); addGame("gba"); } },
                 { label: "Add PS1 game", action: function () { UI.clear(); addGame("psx"); } },
+                { label: "Minesweeper", action: function () { location.href = "minesweeper.html"; } },
                 { label: "BIOS files", action: Menus.bios },
                 { label: "Back up all saves", action: Menus.backupAll },
                 { label: "Restore saves backup", action: Menus.restoreAll },
