@@ -13,7 +13,51 @@
     function best(k) { try { return +localStorage.getItem("cpemu_mines_best_" + k) || 0; } catch (e) { return 0; } }
     function setBest(k, v) { try { localStorage.setItem("cpemu_mines_best_" + k, String(v)); } catch (e) {} }
 
+    // ---- Saved game (browser storage). Written on every flag and every open.
+    var SAVE_KEY = "cpemu_mines_save";
+    function saveGame() {
+        if (state !== "play") return;
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+                lvl: lvlKey, cx: cx, cy: cy, elapsed: Math.floor((Date.now() - startT) / 1000), saved: Date.now(),
+                c: cells.map(function (c) { return (c.mine ? 1 : 0) | (c.open ? 2 : 0) | (c.flag ? 4 : 0); }).join("")
+            }));
+        } catch (e) {}
+    }
+    function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+    function savedGame() {
+        try {
+            var g = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+            if (g && LEVELS[g.lvl] && g.c && g.c.length === LEVELS[g.lvl].cols * LEVELS[g.lvl].rows) return g;
+        } catch (e) {}
+        return null;
+    }
+    function resumeGame(g) {
+        lvlKey = g.lvl; L = LEVELS[lvlKey];
+        cells = [];
+        flags = 0; opened = 0;
+        for (var i = 0; i < g.c.length; i++) {
+            var v = +g.c.charAt(i);
+            var c = { mine: !!(v & 1), open: !!(v & 2), flag: !!(v & 4), n: 0 };
+            if (c.flag) flags++;
+            if (c.open && !c.mine) opened++;
+            cells.push(c);
+        }
+        for (var y = 0; y < L.rows; y++) for (var x = 0; x < L.cols; x++) {
+            var n = 0;
+            around(x, y, function (ax, ay) { if (cells[idx(ax, ay)].mine) n++; });
+            cells[idx(x, y)].n = n;
+        }
+        cx = g.cx; cy = g.cy;
+        state = "play"; elapsed = g.elapsed || 0;
+        startT = Date.now() - elapsed * 1000;
+        clearInterval(timerId);
+        timerId = setInterval(function () { elapsed = Math.floor((Date.now() - startT) / 1000); header(); }, 500);
+        build(); draw();
+    }
+
     function newGame(k) {
+        clearSave();
         lvlKey = k || lvlKey || localStorage.getItem("cpemu_mines_level") || "normal";
         try { localStorage.setItem("cpemu_mines_level", lvlKey); } catch (e) {}
         L = LEVELS[lvlKey];
@@ -85,12 +129,14 @@
     }
     function lose() {
         state = "lost";
+        clearSave();
         clearInterval(timerId);
         cells.forEach(function (c) { if (c.mine) c.open = true; });
         UI.toast("Boom! OK for a new game", 3000);
     }
     function win() {
         state = "won";
+        clearSave();
         clearInterval(timerId);
         elapsed = Math.floor((Date.now() - startT) / 1000);
         cells.forEach(function (c) { if (c.mine && !c.flag) { c.flag = true; flags++; } });
@@ -135,8 +181,8 @@
                 if (c.mine) { cls += " m"; txt = "\u2739"; }
                 else if (c.n) { txt = c.n; cls += " n" + c.n; }
             } else if (c.flag) {
-                cls += " f"; txt = "\u2691";
-                if (state === "lost" && !c.mine) { cls += " bad"; txt = "\u2715"; }
+                cls += " f";
+                if (state === "lost" && !c.mine) { cls += " bad"; txt = "x"; }
             }
             if (x === cx && y === cy) cls += " cur";
             d.className = cls;
@@ -151,11 +197,15 @@
             title: "Minesweeper", soft: ["Select", "", "Back"],
             items: [
                 { label: "Resume", action: function () { UI.clear(); } },
-                { label: "New game", action: function () { UI.clear(); newGame(); } },
+                { label: "New game", action: function () {
+                    if (state === "play") Menus.confirm("Start a new game? The saved one is replaced.", function () { UI.clear(); newGame(); });
+                    else { UI.clear(); newGame(); }
+                } },
                 { label: "Difficulty", value: function () { return L.name; }, action: function () {
                     var order = ["easy", "normal", "hard"];
                     var k = order[(order.indexOf(lvlKey) + 1) % 3];
-                    newGame(k); UI.render();
+                    if (state === "play") Menus.confirm("Change difficulty? This starts a new game.", function () { newGame(k); UI.render(); });
+                    else { newGame(k); UI.render(); }
                 } },
                 { label: "Best times", action: bests },
                 { label: "How to play", action: help },
@@ -189,9 +239,9 @@
         else if (k === "down") cy = (cy + 1) % L.rows;
         else if (k === "left") cx = (cx - 1 + L.cols) % L.cols;
         else if (k === "right") cx = (cx + 1) % L.cols;
-        else if (k === "ok" || k === "5") { if (cells[idx(cx, cy)].open) chord(cx, cy); else open(cx, cy); }
-        else if (k === "8") flag(cx, cy);
-        else if (k === "0") chord(cx, cy);
+        else if (k === "ok" || k === "5") { if (cells[idx(cx, cy)].open) chord(cx, cy); else open(cx, cy); saveGame(); }
+        else if (k === "8") { flag(cx, cy); saveGame(); if (state === "play") UI.toast("Saved", 700); }
+        else if (k === "0") { chord(cx, cy); saveGame(); }
         else return;
         draw();
     }
@@ -204,6 +254,18 @@
         UI.onResize = function () { if (L) { build(); draw(); } };
         UI.initBack(function () { if (UI.isOpen()) UI.handleKey("rsk"); else menu(); });
         document.addEventListener("keydown", onKey);
+        var g = savedGame();
+        if (g) {
+            resumeGame(g);
+            UI.push({ title: "Minesweeper", soft: ["Select", "", "Continue"],
+                text: "Saved game: " + LEVELS[g.lvl].name + ", " + (g.elapsed || 0) + "s, " + UI.fmtDate(g.saved),
+                items: [
+                    { label: "Continue saved game", action: function () { UI.clear(); } },
+                    { label: "New game", action: function () { UI.clear(); newGame(); } },
+                    { label: "Back to library", action: function () { location.href = "index.html"; } }
+                ] });
+            return;
+        }
         newGame();
         if (!localStorage.getItem("cpemu_mines_seen")) {
             try { localStorage.setItem("cpemu_mines_seen", "1"); } catch (e) {}

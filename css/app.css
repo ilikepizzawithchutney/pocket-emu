@@ -101,7 +101,12 @@ input[type=file] { position: absolute; left: -9999px; width: 1px; height: 1px; o
 .mc { text-align: center; font-weight: bold; background: #3b4a5c; border: 1px solid; border-color: #5a6d82 #263240 #263240 #5a6d82;
   box-sizing: border-box; overflow: hidden; color: #fff; }
 .mc.o { background: #c9d1d9; border: 1px solid #9aa4af; color: #333; }
-.mc.f { color: #ff5b4f; }
+.mc.f { color: #ff5b4f; position: relative; }
+/* drawn flag (feature-phone fonts may lack the flag glyph) */
+.mc.f:not(.bad)::before { content: ""; position: absolute; left: 30%; top: 18%; width: 0; height: 0;
+  border-top: calc(var(--c) * .2) solid transparent; border-bottom: calc(var(--c) * .2) solid transparent;
+  border-left: calc(var(--c) * .4) solid #ff5b4f; }
+.mc.f:not(.bad)::after { content: ""; position: absolute; left: 30%; top: 18%; width: 1px; height: 62%; background: #fff; }
 .mc.m { background: #ff5b4f; color: #000; }
 .mc.bad { color: #000; }
 .mc.cur { outline: 2px solid #ffd33d; outline-offset: -2px; position: relative; z-index: 2; }
